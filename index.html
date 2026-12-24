@@ -254,8 +254,65 @@
             text-shadow: 0 0 5px rgba(255, 255, 255, 0.3);
         }
     </style>
-</head>
+<style>#saveInfo{color:#ffe3a7;background:#051322d9;padding:6px 10px;font:14px/1.6 system-ui;border-radius:8px;max-width:90vw;text-align:center}#saveInfo:empty{display:none}.controls-wrapper .control-btn{cursor:pointer}</style></head>
 <body><style>
+#manageBtn{cursor:pointer;pointer-events:auto;border:1px solid #b5995b;background:#182234;color:#ffe2a7;padding:8px 18px;border-radius:24px;font:14px system-ui}
+#mgr,#big{color:#fff5dd;background:#0a1627;border:1px solid #bfa06466;padding:0;border-radius:18px;font:15px system-ui;touch-action:pan-y;box-sizing:border-box}
+#mgr::backdrop,#big::backdrop{background:#020711dc;backdrop-filter:blur(6px)}
+#mgr[open]{width:min(1080px,96vw);height:92dvh;max-height:96dvh;display:flex;flex-direction:column}
+#mgr *{box-sizing:border-box}
+#mgr header,#mgr footer,#mgr nav,#sharing{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:12px 18px}
+#mgr header,#mgr footer{background:#101f33}
+#mgr header strong{font:600 20px system-ui;margin-right:auto}
+#mgr button,#mgr select,#big button{color:#ffedcc;background:#172842;border:1px solid #42516a;border-radius:9px;padding:9px 13px;cursor:pointer;font:14px system-ui}
+#mgr button:hover,#big button:hover{border-color:#edc477}
+#mgr button:disabled{opacity:.42;cursor:default}
+#mgr button[hidden],#mgr [hidden]{display:none}
+#mgr #apply{background:#ffc97e;color:#211708;font-weight:600}
+#mgr #apply.danger{background:#ffad9f;color:#371011}
+#mgr #count{margin-right:auto}
+#sharing{background:#17263a;color:#f2ddb2}
+#sharing input{background:#081426;color:#fff;padding:8px;border:1px solid #786644;border-radius:5px;user-select:text;min-width:0;flex:1}
+#sharing span{width:100%;font-size:14px}
+#tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(125px,1fr));padding:12px 18px;gap:10px;overflow-y:auto;grid-auto-rows:max-content;min-height:0;flex:1;align-content:start;touch-action:pan-y;overscroll-behavior:contain}
+#tiles .tile{position:relative;width:100%;height:0;padding-bottom:100%;overflow:hidden;border-radius:9px;background:#1a293d}
+#tiles .tile button{border:none;padding:0}
+#tiles .tile .pick{display:block;width:100%;height:100%;position:absolute;inset:0}
+#tiles img{width:100%;height:100%;object-fit:cover;display:block}
+#tiles .pick:after{position:absolute;content:'';top:7px;right:7px;border:1px solid white;background:#0006;border-radius:50%;width:21px;height:21px}
+#tiles [aria-pressed=true]:after{content:'✓';color:#191300;background:#ffdb92;font-weight:bold}
+#tiles [aria-pressed=true]{outline:3px solid #ffdb92;outline-offset:-3px}
+#tiles .tile .enlarge{position:absolute;left:4px;bottom:4px;background:#06111ecc;padding:5px 8px;font-size:13px}
+#mgr #msg{padding:0 18px;color:#e5c997}
+#big{text-align:center;max-width:96vw}
+#big img{display:block;object-fit:contain;max-width:94vw;max-height:78dvh;margin:auto}
+#big button{margin:8px}
+@media(max-width:640px){#tiles{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:8px}#mgr header,#mgr nav,#mgr footer,#sharing{gap:6px;padding:9px}#mgr button,#mgr select{padding:8px 9px}#mgr header strong{font-size:17px}#mgr[open]{height:96dvh}#mgr #count{font-size:14px}.controls-wrapper{gap:5px}#saveInfo{font-size:12px}}
+</style>
+<style>
+#tiles.readonly .pick:after{display:none}
+#hubbar{display:flex;gap:6px}
+#exitEdit{background:none;border:none;color:#ffdc96;cursor:pointer}
+#access{color:#ffe8bb;background:#101f33;border:1px solid #ad9059;border-radius:16px;padding:20px;width:min(85vw,360px);box-sizing:border-box;font:16px system-ui}
+#access::backdrop{background:#020b18dd}
+#access input{width:100%;background:#041120;color:white;border:1px solid #617588;padding:12px;box-sizing:border-box;user-select:text;font-size:16px;border-radius:8px;margin-bottom:15px}
+#access button{padding:9px 16px;font:15px system-ui;border-radius:8px;background:#ffda97;border:none;cursor:pointer}
+#access #cancelAccess{background:#25374b;color:#fff;margin-right:8px}
+#accessNote{font-size:14px;line-height:1.6}
+#mgr #inviteURL{user-select:text;-webkit-user-select:text}
+@media(max-width:640px){.controls-wrapper .control-btn{font-size:12px;padding:8px}.controls-wrapper .hint-text{margin-top:0}#hubbar button{font-size:13px;padding:6px 10px}#saveInfo:not(:empty){padding:2px 6px;font-size:12px}}
+</style>
+<dialog id="access"><strong>进入照片管理</strong><p id="accessNote"></p><input id="linkEntry" type="password" autocomplete="off" placeholder="粘贴管理或编辑链接" aria-label="管理或编辑链接"><button id="cancelAccess">取消</button><button id="enterAccess">进入管理</button></dialog>
+<dialog id="mgr" aria-label="照片管理">
+<header><strong id="mgrTitle">全部照片</strong><button id="login">管理入口</button><button id="share" hidden>邀请朋友</button><button id="done">返回树上</button></header>
+<div id="sharing" hidden><span>持编辑链接的人可以上传和删除照片。请只发给信任的朋友。</span><button id="issue">生成编辑链接</button><button id="revoke">撤销权限</button><input id="inviteURL" aria-label="朋友的编辑链接" readonly hidden><button id="copyURL" hidden>复制链接</button></div>
+<nav><select id="scope" aria-label="筛选照片"><option value="all">全部照片</option><option value="new">云端新增</option></select><button id="selectAll">全选当前</button><button id="clear">取消选择</button><button id="trash" hidden>回收站</button></nav>
+<div id="msg" role="status"></div><div id="tiles"></div>
+<footer><span id="count"></span><button id="apply" disabled>批量删除</button></footer>
+</dialog>
+<dialog id="big"><img alt="照片预览"><button id="backGrid">返回相册</button></dialog>
+
+<style>
 #gift{position:fixed;inset:0;z-index:999;background:radial-gradient(ellipse at 50% 66%,#142d42,#061123 60%,#030a15);display:grid;place-items:center;perspective:850px;color:#ffedbc;transition:opacity 1.1s .45s;cursor:pointer}
 #gift canvas{position:absolute;inset:0;width:100%;height:100%}
 #gift article{position:relative;text-align:center;transform-style:preserve-3d;animation:arrive 2s both}
@@ -310,7 +367,7 @@
  if(!reduced)requestAnimationFrame(draw)
  }
  requestAnimationFrame(draw)
- if(!location.hash.slice(1)){b.textContent='请打开含 # 的完整分享链接';return}
+ if(!location.hash.slice(1)){b.textContent='请使用完整的分享链接';return}
  function enter(){if(start)return;start=performance.now();window.entered=true;dispatchEvent(new Event("enterTree"));g.classList.add('leave');setTimeout(()=>{done=true;g.remove();removeEventListener('resize',resize)},1570)}
  g.onclick=enter;setTimeout(enter,5200)
 })()
@@ -334,16 +391,16 @@
             <div class="btn-group">
                 <div class="control-btn" id="cam-btn">开启手势</div>
                 <label class="control-btn">
-                    临时选文件夹
+                    选择文件夹
                     <input type="file" id="folder-input" webkitdirectory directory multiple>
                 </label>
                 <label class="control-btn">
-                    临时选照片
+                    选择照片
                     <input type="file" id="file-input" multiple accept="image/*">
                 </label>
             </div>
             <!-- 【修改】添加了 Pinch to Focus 的提示 -->
-            <div class="hint-text">握拳聚合 · 张手散开 · 捏合看照片</div>
+            <div id="hubbar"><button id="manageBtn">查看全部照片</button><button id="exitEdit">退出编辑</button></div><div id="saveInfo" role="status"></div><div class="hint-text">握拳聚合 · 张手散开 · 捏合看照片</div>
         </div>
 
         <!-- 触屏模式切换按钮 -->
@@ -381,4 +438,4 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
---><script src="tree.js" onerror="document.querySelector('.loader-text').textContent='加载失败，请刷新重试'"></script></body></html>
+--><script src="tree.js?v=manage1"></script></body></html>
