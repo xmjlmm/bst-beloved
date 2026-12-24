@@ -255,7 +255,68 @@
         }
     </style>
 <style>#saveInfo{color:#ffe3a7;background:#051322d9;padding:6px 10px;font:14px/1.6 system-ui;border-radius:8px;max-width:90vw;text-align:center}#saveInfo:empty{display:none}.controls-wrapper .control-btn{cursor:pointer}</style></head>
-<body><style>
+<body>
+<style>
+#musicBar{position:fixed;right:max(22px,env(safe-area-inset-right));bottom:max(34px,env(safe-area-inset-bottom));z-index:1100;background:#081524e8;border:1px solid #d7b6667a;border-radius:24px;color:#ffe0a1;display:flex;align-items:center;padding-right:14px;box-shadow:0 4px 22px #02071055;backdrop-filter:blur(8px);font:14px system-ui}
+#musicBar button{color:inherit;background:transparent;border:0;cursor:pointer;display:grid;place-items:center;min-width:44px;min-height:44px;border-radius:24px;padding:0}
+#musicBar button:hover{background:#edc47721}
+#musicBar [hidden],#musicBar[data-off] .waves,#musicBar:not([data-off]) .cross{display:none}
+#musicBar input{accent-color:#efc578;width:92px;height:32px;cursor:pointer;touch-action:none;margin:0}
+#musicBar #playNow{position:absolute;bottom:calc(100% + 10px);right:0;white-space:nowrap;min-height:36px;padding:0 14px;border:1px solid #d7b6667a;background:#081524f2;font:14px system-ui}
+#musicBar :focus-visible{outline:2px solid #ffe1a6;outline-offset:2px}
+@media(max-width:660px){
+#musicBar{bottom:max(36px,env(safe-area-inset-bottom));right:10px;flex-direction:column-reverse;padding:10px 0 0}
+#musicBar input{writing-mode:vertical-lr;direction:rtl;width:34px;height:74px}
+}
+</style>
+<audio id="carol" src="./christmas.mp3" preload="auto" loop playsinline></audio>
+<div id="musicBar" role="group" aria-label="背景音乐">
+<button id="playNow" type="button" hidden>点按播放</button>
+<button id="muteMusic" type="button" title="静音" aria-label="静音" aria-pressed="false">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<path d="M3 9h4l5-4v14l-5-4H3z" fill="currentColor"/>
+<path class="waves" d="M16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/>
+<path class="cross" d="m16 9 6 6m0-6-6 6"/>
+</svg></button>
+<input aria-label="音乐音量" id="musicVolume" type="range" min="0" max="100" step="1" value="65">
+</div>
+<script>
+(()=>{
+ const find=id=>document.getElementById(id)
+ const song=find('carol'),bar=find('musicBar'),toggle=find('muteMusic'),slider=find('musicVolume'),play=find('playNow')
+ let level=65,off=false
+ function update(){
+  song.muted=off
+  song.volume=level/100
+  bar.toggleAttribute('data-off',off)
+  slider.value=off?0:level
+  slider.setAttribute('aria-valuetext',slider.value+'%')
+  toggle.title=off?'取消静音':'静音'
+  toggle.setAttribute('aria-label',toggle.title)
+  toggle.setAttribute('aria-pressed',String(off))
+  if(off)play.hidden=true
+ }
+ function start(){
+  if(off||!song.paused)return
+  if(song.error)song.load()
+  song.play().then(()=>play.hidden=true).catch(e=>{
+   if(off||!song.paused)return
+   play.textContent=e.name==='NotAllowedError'?'点按播放':'重试播放'
+   play.hidden=false
+  })
+ }
+ function activate(e){if(!bar.contains(e.target))start()}
+ song.addEventListener('playing',()=>play.hidden=true)
+ song.addEventListener('error',()=>{play.textContent='重试播放';play.hidden=off})
+ toggle.onclick=()=>{off=!off;update();start()}
+ slider.oninput=()=>{const v=Number(slider.value);off=v===0;if(v)level=v;update();start()}
+ play.onclick=start
+ document.addEventListener('click',activate,true)
+ document.addEventListener('keydown',activate,true)
+ update();start()
+})()
+</script>
+<style>
 #manageBtn{cursor:pointer;pointer-events:auto;border:1px solid #b5995b;background:#182234;color:#ffe2a7;padding:8px 18px;border-radius:24px;font:14px system-ui}
 #mgr,#big{color:#fff5dd;background:#0a1627;border:1px solid #bfa06466;padding:0;border-radius:18px;font:15px system-ui;touch-action:pan-y;box-sizing:border-box}
 #mgr::backdrop,#big::backdrop{background:#020711dc;backdrop-filter:blur(6px)}
